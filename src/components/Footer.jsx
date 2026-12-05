@@ -19,24 +19,35 @@ export default function Footer() {
   const cta = useRef(null);
   useMagnetic(cta);
 
+  /* Reveals are started by an IntersectionObserver, not ScrollTrigger. The footer mounts while sections above it are still
+     loading, so a stored scroll position can end up beyond the real end of the page and the name would stay hidden.
+     The observer always looks at where the element actually is. */
   useLayoutEffect(() => {
-    if (prefersReducedMotion()) return;
+    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+    const observers = [];
     const ctx = gsap.context(() => {
-      gsap.timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: { trigger: ft.current, start: 'top 85%', once: true } })
-        .from('.ft-marquee', { opacity: 0, duration: 0.8 });
-      gsap.timeline({ defaults: { ease: 'power3.out' }, scrollTrigger: { trigger: '.ft-cta', start: 'top 85%', once: true } })
+      const defaults = { ease: 'power3.out' };
+      /* The huge top margin makes "intersecting" mean "reached OR already scrolled past", so a fast jump to the page end
+         can't leave anything hidden. `replay`: reset once the element is back below the screen, so it plays again. */
+      const reveal = (selector, tl, replay = false) => {
+        const io = new IntersectionObserver(([e]) => {
+          if (e.isIntersecting) {
+            tl.play();
+            if (!replay) io.disconnect();
+          } else if (replay) tl.pause(0);
+        }, { rootMargin: '100000px 0px -5% 0px' });
+        io.observe(ft.current.querySelector(selector));
+        observers.push(io);
+      };
+      reveal('.ft-marquee', gsap.timeline({ paused: true, defaults })
+        .from('.ft-marquee', { opacity: 0, duration: 0.8 }));
+      reveal('.ft-cta', gsap.timeline({ paused: true, defaults })
         .from('.ft-cta > *', { y: 24, opacity: 0, duration: 0.6, stagger: 0.1 })
-        .from('.ft-grid > *', { y: 20, opacity: 0, duration: 0.5, stagger: 0.08 }, '-=0.3');
-      /* wordmark: plays every time the footer is reached from above, and resets when it is scrolled back out of view.
-         toggleActions = onEnter | onLeave | onEnterBack | onLeaveBack */
-      gsap.fromTo('.ft-letter',
-        { yPercent: 100, opacity: 0 },
-        {
-          yPercent: 0, opacity: 1, duration: 1.1, ease: 'power4.out', stagger: 0.06,
-          scrollTrigger: { trigger: '.ft-word', start: 'top 95%', toggleActions: 'restart none restart reset' },
-        });
+        .from('.ft-grid > *', { y: 20, opacity: 0, duration: 0.5, stagger: 0.08 }, '-=0.3'));
+      reveal('.ft-word', gsap.timeline({ paused: true })
+        .fromTo('.ft-letter', { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.1, ease: 'power4.out', stagger: 0.06 }), true);
     }, ft);
-    return () => ctx.revert();
+    return () => { observers.forEach((io) => io.disconnect()); ctx.revert(); };
   }, []);
 
   return (

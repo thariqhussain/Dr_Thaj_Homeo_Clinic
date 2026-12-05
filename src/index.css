@@ -270,7 +270,9 @@
   .ft-link:hover::after { transform: scaleX(1); transform-origin: left; }
   .ft-letter {
     display: inline-block; will-change: transform;
-    background: linear-gradient(180deg, rgba(223,240,230,.8) 0%, rgba(223,240,230,.6) 70%, rgba(223,240,230,.3) 95%, rgba(223,240,230,0) 100%);
+    /* the gradient only paints inside the letter's box: the padding makes room for the "j" tail, the margin keeps spacing unchanged */
+    padding: 0 .12em .1em; margin: 0 -.12em -.1em;
+    background: linear-gradient(180deg, rgba(223,240,230,.8) 0%, rgba(223,240,230,.6) 65%, rgba(223,240,230,.4) 100%);
     -webkit-background-clip: text; background-clip: text;
     -webkit-text-fill-color: transparent; color: transparent;
   }
